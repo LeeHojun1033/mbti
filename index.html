@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나와 닮은 동물 찾기! 어린이 MBTI</title>
+    <!-- 어린이에게 잘 어울리는 둥글둥글한 주아체 웹폰트 적용 -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <!-- 이미지 저장을 위한 html2canvas 라이브러리 추가 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* 기본 설정 및 파스텔 톤 색상 변수 지정 */
+        :root {
+            --bg-color: #fff9e6; /* 따뜻한 파스텔 노랑 */
+            --card-bg: #ffffff;
+            --primary-color: #ffb6c1; /* 파스텔 핑크 */
+            --secondary-color: #aed9e0; /* 파스텔 블루 */
+            --text-color: #555555;
+            --bar-bg: #eeeeee;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #app {
+            background-color: var(--card-bg);
+            width: 90%;
+            max-width: 500px;
+            border-radius: 30px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+            padding: 40px 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        /* 화면 전환을 위한 클래스 */
+        .screen {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease-in-out;
+        }
+
+        .screen.active {
+            display: block;
+            opacity: 1;
+        }
+
+        /* 제목 및 텍스트 스타일 */
+        h1 {
+            color: #ff8c94;
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 0px #ffe4e1;
+        }
+
+        /* 입력창 스타일 */
+        input[type="text"] {
+            font-family: 'Jua', sans-serif;
+            font-size: 1.2rem;
+            padding: 12px;
+            width: 80%;
+            border: 2px solid var(--secondary-color);
+            border-radius: 15px;
+            margin-bottom: 5px;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        #name-error {
+            color: #ff6b6b;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        /* 버튼 공통 스타일 */
+        button {
+            font-family: 'Jua', sans-serif;
+            font-size: 1.3rem;
+            border: none;
+            border-radius: 20px;
+            padding: 15px 20px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+            background-color: var(--secondary-color);
+            color: white;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+            background-color: #9ac8cf;
+        }
+
+        #btn-start, #btn-restart {
+            background-color: var(--primary-color);
+        }
+
+        #btn-start:hover, #btn-restart:hover {
+            background-color: #ff9fb0;
+        }
+
+        #btn-save {
+            background-color: #ffd700;
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        #btn-save:hover {
+            background-color: #ffc800;
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 진행률 바 스타일 */
+        .progress-container {
+            width: 100%;
+            background-color: var(--bar-bg);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            height: 15px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #ffd700;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 1rem;
+            color: #888;
+            margin-bottom: 20px;
+        }
+
+        /* 테스트 화면 질문 스타일 */
+        #question-text {
+            font-size: 1.5rem;
+            color: #444;
+            margin-bottom: 30px;
+            min-height: 60px;
+        }
+
+        /* 결과 화면 스타일 */
+        #result-emoji {
+            font-size: 5rem;
+            margin: 10px 0;
+        }
+        
+        #result-mbti {
+            font-size: 3rem;
+            color: #7b9acc;
+            margin: 10px 0;
+            text-shadow: 2px 2px 0px #e0e0e0;
+            letter-spacing: 2px;
+        }
+
+        #result-title {
+            font-size: 1.8rem;
+            color: #ff8c94;
+            margin-bottom: 15px;
+        }
+
+        .role-box {
+            background-color: #f0f7f4;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px dashed #aed9e0;
+        }
+        
+        .role-box h3 {
+            color: #555;
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+        }
+        
+        .role-box p {
+            margin-bottom: 0;
+            font-size: 1.1rem;
+            color: #444;
+        }
+
+        .job-box {
+            background-color: #fff0f5;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px dashed #ffb6c1;
+        }
+        
+        .job-box h3 {
+            color: #555;
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+        }
+        
+        .job-box p {
+            margin-bottom: 0;
+            font-size: 1.1rem;
+            color: #444;
+        }
+
+        .strengths-list {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 30px;
+            text-align: left;
+            display: inline-block;
+        }
+
+        .strengths-list li {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 15px;
+            border-left: 5px solid #ffb6c1;
+        }
+
+        /* 페이드 애니메이션용 컨테이너 */
+        #question-container {
+            transition: opacity 0.3s ease;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <!-- 1. 시작 화면 -->
+        <div id="start-screen" class="screen active">
+            <h1>🏫 우당탕탕 나의 MBTI 교실 🎒</h1>
+            <p>초간단 테스트로 내 진짜 MBTI와<br>우리 반에서 나는 어떤 역할인지 알아보자!</p>
+            <input type="text" id="user-name" placeholder="내 이름을 입력해 줘!" autocomplete="off" />
+            <div id="name-error">이름을 꼭 입력해야 시작할 수 있어!</div>
+            <button id="btn-start">테스트 시작하기 🚀</button>
+        </div>
+
+        <!-- 2. 테스트 진행 화면 -->
+        <div id="test-screen" class="screen">
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div class="progress-text" id="progress-text">1 / 20</div>
+            
+            <div id="question-container">
+                <h2 id="question-text">질문이 여기에 나옵니다.</h2>
+                <button class="answer-btn" id="btn-a" onclick="selectAnswer(0)">답변 A</button>
+                <button class="answer-btn" id="btn-b" onclick="selectAnswer(1)">답변 B</button>
+            </div>
+        </div>
+
+        <!-- 3. 결과 화면 -->
+        <div id="result-screen" class="screen">
+            <h2 id="result-name-title">짜잔! 너의 MBTI는...</h2>
+            <div id="result-mbti">ENFP</div>
+            <div id="result-emoji">🐶</div>
+            <div id="result-title">긍정 에너지 뿜뿜 댕댕이</div>
+            
+            <div class="role-box">
+                <h3>🎒 학급에서의 내 모습은?</h3>
+                <p id="result-role">학급 역할이 여기에 나옵니다.</p>
+            </div>
+
+            <div class="job-box">
+                <h3>✨ 어울리는 추천 직업</h3>
+                <p id="result-job">추천 직업이 여기에 나옵니다.</p>
+            </div>
+
+            <ul class="strengths-list" id="result-strengths">
+                <li>장점 1</li>
+                <li>장점 2</li>
+                <li>장점 3</li>
+            </ul>
+            <button id="btn-save">결과 이미지로 저장하기 📸</button>
+            <button id="btn-restart">다시 해볼래! 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 데이터 하드코딩 ---
+        
+        // 질문 데이터 (초등학생 눈높이에 맞춘 20문제)
+        const questions = [
+            // E vs I
+            {
+                q: "쉬는 시간에 나는 보통?",
+                a: [{ text: "친구들과 복도나 운동장에서 신나게 뛰어논다", type: "E" },
+                    { text: "자리에 앉아서 책을 보거나 그림을 그린다", type: "I" }]
+            },
+            {
+                q: "새로운 친구를 처음 만났을 때 나는?",
+                a: [{ text: "먼저 다가가서 '안녕!' 하고 씩씩하게 인사한다", type: "E" },
+                    { text: "부끄러워서 친구가 먼저 말을 걸어줄 때까지 기다린다", type: "I" }]
+            },
+            {
+                q: "주말에 놀 때 내가 더 좋아하는 것은?",
+                a: [{ text: "친구들이랑 밖에서 시끌벅적하게 노는 게 좋아", type: "E" },
+                    { text: "집에서 혼자 좋아하는 게임이나 장난감 놀이하는 게 좋아", type: "I" }]
+            },
+            {
+                q: "내 생일파티를 한다면?",
+                a: [{ text: "반 친구들을 짱 많이 초대해서 크게 파티하고 싶어!", type: "E" },
+                    { text: "내가 제일 좋아하는 단짝 친구들 몇 명만 부를래!", type: "I" }]
+            },
+            {
+                q: "장기자랑 시간이 다가올 때 나는?",
+                a: [{ text: "빨리 무대에 올라가서 내 장기를 보여주고 싶어!", type: "E" },
+                    { text: "내가 나가는 것보다 친구들이 하는 걸 구경하는 게 더 좋아", type: "I" }]
+            },
+            // S vs N
+            {
+                q: "블록 장난감을 조립할 때 나는?",
+                a: [{ text: "설명서를 꼼꼼히 보고 순서대로 똑같이 만든다", type: "S" },
+                    { text: "내 마음대로 상상해서 멋진 모양으로 새롭게 만든다", type: "N" }]
+            },
+            {
+                q: "소풍 가기 전날 밤, 나는 어떤 생각을 할까?",
+                a: [{ text: "'내일 입을 옷이랑 과자를 미리 가방에 챙겨놔야지!'", type: "S" },
+                    { text: "'보물찾기하다가 진짜 공룡 뼈를 발견하면 어떡하지?'", type: "N" }]
+            },
+            {
+                q: "동화책이나 만화책을 읽을 때 나는?",
+                a: [{ text: "그림이 얼마나 예쁜지, 줄거리가 무엇인지 집중해서 본다", type: "S" },
+                    { text: "'만약 내가 주인공이었다면 어땠을까?' 상상해 본다", type: "N" }]
+            },
+            {
+                q: "그림을 그릴 때 나는 주로?",
+                a: [{ text: "내가 직접 본 나무, 집, 자동차 등을 비슷하게 그린다", type: "S" },
+                    { text: "내 머릿속에 있는 상상 속의 동물이나 우주 도시를 그린다", type: "N" }]
+            },
+            {
+                q: "새로운 보드게임을 할 때 나는?",
+                a: [{ text: "설명서를 꼼꼼하게 읽고 원래 규칙대로 정확하게 한다", type: "S" },
+                    { text: "일단 시작해보고, 우리들만의 재미있는 규칙을 더 만든다", type: "N" }]
+            },
+            // T vs F
+            {
+                q: "친구가 준비물을 안 가져와서 속상해할 때 나는?",
+                a: [{ text: "'선생님께 솔직하게 말하자!'라고 해결 방법을 찾아준다", type: "T" },
+                    { text: "'진짜 속상하겠다...' 하고 친구의 마음을 먼저 달래준다", type: "F" }]
+            },
+            {
+                q: "보드게임에서 졌을 때 내 머릿속은?",
+                a: [{ text: "'왜 졌지? 다음에는 이렇게 해서 꼭 이겨야지!'", type: "T" },
+                    { text: "'아 너무 아쉽다... 져서 조금 슬퍼 ㅠㅠ'", type: "F" }]
+            },
+            {
+                q: "부모님이나 선생님께 칭찬을 들을 때 더 기분 좋은 말은?",
+                a: [{ text: "'이거 정말 잘 만들었네! 똑똑하고 멋지다!'", type: "T" },
+                    { text: "'네가 도와줘서 정말 고마워! 넌 완전 천사야!'", type: "F" }]
+            },
+            {
+                q: "친구가 '나 어제 넘어져서 다쳤어 ㅠㅠ' 할 때 나는?",
+                a: [{ text: "'약은 발랐어? 병원은 갔고? 소독 잘 해야 해!'", type: "T" },
+                    { text: "'헐 진짜 아팠겠다 ㅠㅠ 피 많이 났어? 괜찮아?'", type: "F" }]
+            },
+            {
+                q: "팀 게임에서 우리 팀이 졌을 때 나는?",
+                a: [{ text: "'어쩔 수 없지! 우리가 이 부분에서 실수했네. 다음엔 이기자!'", type: "T" },
+                    { text: "'아이고... 우리 팀 친구들한테 너무 미안하고 속상해 ㅠㅠ'", type: "F" }]
+            },
+            // J vs P
+            {
+                q: "방학 숙제를 할 때 나는?",
+                a: [{ text: "미리 계획표를 세워서 매일매일 조금씩 꾸준히 한다", type: "J" },
+                    { text: "일단 신나게 놀다가 나중에 한꺼번에 몰아서 한다", type: "P" }]
+            },
+            {
+                q: "친구들과 주말에 놀기로 했을 때 나는?",
+                a: [{ text: "몇 시에 어디서 만나서 뭘 할지 미리 다 정하는 게 좋아", type: "J" },
+                    { text: "일단 만나서 그때그때 재밌어 보이는 걸 하는 게 좋아", type: "P" }]
+            },
+            {
+                q: "내 방을 정리할 때 나는?",
+                a: [{ text: "물건마다 제자리가 있어서 항상 깔끔하게 정리한다", type: "J" },
+                    { text: "조금 어질러져 있어도 내가 어디 있는지 아니까 괜찮다", type: "P" }]
+            },
+            {
+                q: "주말 아침에 눈을 떴을 때 나는?",
+                a: [{ text: "'오늘은 몇 시에 밥 먹고 몇 시에 숙제하고 놀아야지!' 생각한다", type: "J" },
+                    { text: "'오늘은 뭐 하고 놀까?' 그때그때 끌리는 재미있는 걸 한다", type: "P" }]
+            },
+            {
+                q: "용돈을 받았을 때 나는 주로?",
+                a: [{ text: "어디에 얼마를 쓰고 얼마를 저금할지 미리 생각해둔다", type: "J" },
+                    { text: "지금 당장 먹고 싶은 과자나 사고 싶은 장난감을 산다", type: "P" }]
+            }
+        ];
+
+        // 결과 데이터 (16가지 MBTI 유형 매칭 - 직업 추천 추가)
+        const results = {
+            "ESTJ": { animal: "호랑이", emoji: "🐯", title: "씩씩하고 멋진 골목대장 호랑이", traits: ["리더십이 아주 강해요", "정해진 규칙을 잘 지켜요", "책임감이 뛰어나요"], role: "학급의 규칙을 잘 지키고 친구들을 이끄는 든든한 학급 반장!", job: "경찰관, 판사, 학교 선생님" },
+            "ESTP": { animal: "치타", emoji: "🐆", title: "인기만점 날쌘돌이 치타", traits: ["체육 시간을 제일 좋아해요", "친구들에게 인기가 많아요", "새로운 모험을 즐겨요"], role: "체육 시간과 장기자랑을 휩쓰는 인기 만점 분위기 메이커!", job: "소방관, 운동선수, 탐험가" },
+            "ESFJ": { animal: "펭귄", emoji: "🐧", title: "다정한 엄마 펭귄", traits: ["친구들을 항상 잘 챙겨줘요", "마음이 무척 따뜻해요", "친구와의 약속을 꼭 지켜요"], role: "다친 친구를 제일 먼저 챙겨주는 우리 반의 다정한 천사!", job: "유치원 선생님, 간호사, 수의사" },
+            "ESFP": { animal: "원숭이", emoji: "🐒", title: "파티의 주인공 원숭이", traits: ["항상 신나고 즐거워요", "웃음이 많고 장난꾸러기예요", "숨겨진 끼가 넘쳐요"], role: "언제나 웃음소리가 끊이지 않는 학급의 해피 바이러스!", job: "아이돌, 유튜버, 개그맨" },
+            "ENTJ": { animal: "사자", emoji: "🦁", title: "카리스마 용감한 사자", traits: ["목표를 정하면 끝까지 해내요", "자신감이 언제나 넘쳐요", "어려운 문제도 척척 해결해요"], role: "조별 과제 할 때 척척 역할을 나눠주는 카리스마 리더!", job: "회사 대표(CEO), 발명가, 정치인" },
+            "ENTP": { animal: "여우", emoji: "🦊", title: "호기심 대장 꼬마 여우", traits: ["아이디어가 반짝반짝 빛나요", "새로운 걸 배우는 게 재밌어요", "말하기와 발표를 좋아해요"], role: "엉뚱하고 재밌는 아이디어로 반 친구들을 빵 터지게 하는 발명가!", job: "프로게이머, 과학자, 마술사" },
+            "ENFJ": { animal: "골든 리트리버", emoji: "🦮", title: "따뜻한 마음 골든 리트리버", traits: ["항상 친절하게 웃어요", "어려운 친구를 제일 먼저 도와요", "배려심이 아주 깊어요"], role: "반 친구들 모두와 두루두루 친한 우리 반 최고 인싸!", job: "아나운서, 외교관, 심리상담사" },
+            "ENFP": { animal: "강아지", emoji: "🐶", title: "긍정 에너지 뿜뿜 댕댕이", traits: ["상상력이 풍부해서 재밌어요", "항상 에너지가 넘쳐요", "사람들을 정말 좋아해요"], role: "쉬는 시간마다 새로운 놀이를 만들어내는 호기심 대장!", job: "웹툰 작가, 뮤지컬 배우, 파티 플래너" },
+            "ISTJ": { animal: "부엉이", emoji: "🦉", title: "꼼꼼한 모범생 부엉이", traits: ["기억력이 아주 좋아요", "미리미리 계획을 잘 세워요", "믿음직스럽고 듬직해요"], role: "준비물과 숙제를 절대 까먹지 않는 꼼꼼한 모범생!", job: "회계사, 도서관 사서, 공무원" },
+            "ISTP": { animal: "비버", emoji: "🦫", title: "뚝딱뚝딱 발명가 비버", traits: ["만들기와 조립을 잘해요", "혼자서도 척척 잘 놀아요", "관찰력이 아주 뛰어나요"], role: "고장 난 청소 도구도 뚝딱 고쳐내는 우리 반 맥가이버!", job: "로봇 공학자, 비행기 조종사, 건축가" },
+            "ISFJ": { animal: "코알라", emoji: "🐨", title: "천사 같은 힐러 코알라", traits: ["다정하고 상냥해요", "묵묵히 뒤에서 도와주는 천사예요", "친구의 마음을 잘 이해해요"], role: "묵묵히 뒤에서 친구들을 챙겨주는 따뜻한 수호천사!", job: "약사, 보육교사, 은행원" },
+            "ISFP": { animal: "고양이", emoji: "🐱", title: "자유로운 예술가 고양이", traits: ["미술이나 음악 감각이 있어요", "성격이 부드럽고 둥글둥글해요", "오늘 하루를 즐겁게 보내요"], role: "미술 시간이나 꾸미기 활동에서 실력을 뽐내는 예술가!", job: "화가, 요리사, 디자이너" },
+            "INTJ": { animal: "문어", emoji: "🐙", title: "똑똑한 척척박사 문어", traits: ["책 읽는 걸 좋아하고 아는 게 많아요", "머릿속에 항상 계획이 있어요", "조용히 혼자 생각하는 걸 좋아해요"], role: "모르는 걸 물어보면 척척 대답해 주는 우리 반 척척박사!", job: "컴퓨터 프로그래머, 우주 비행사, 교수님" },
+            "INTP": { animal: "거북이", emoji: "🐢", title: "생각 주머니가 큰 거북이", traits: ["왜 그런지 곰곰이 생각하는 걸 좋아해요", "궁금한 게 아주 많아요", "논리적이고 똑똑해요"], role: "조용하지만 가끔 날리는 팩트 폭력과 재치가 넘치는 지식인!", job: "수학자, 천문학자, 해커" },
+            "INFJ": { animal: "유니콘", emoji: "🦄", title: "속마음이 깊은 유니콘", traits: ["특별하고 멋진 상상력이 있어요", "말하지 않아도 친구 마음을 알아요", "겉은 조용하지만 속은 따뜻해요"], role: "친구의 고민을 진지하게 들어주는 속 깊은 상담 선생님!", job: "작가, 시인, 심리치료사" },
+            "INFP": { animal: "토끼", emoji: "🐰", title: "꿈꾸는 귀여운 토끼", traits: ["마음이 아주 여리고 따뜻해요", "동화 같은 상상하기를 좋아해요", "다투는 것보다 평화를 사랑해요"], role: "마음이 여리고 친구들에게 예쁜 편지를 잘 써주는 감성 요정!", job: "동화책 작가, 일러스트레이터, 애니메이터" }
+        };
+
+        // --- 2. 상태 관리 변수 ---
+        let currentQuestionIndex = 0;
+        let scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+        let userName = "";
+
+        // --- 3. DOM 요소 선택 ---
+        const startScreen = document.getElementById('start-screen');
+        const testScreen = document.getElementById('test-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionContainer = document.getElementById('question-container');
+        
+        const questionText = document.getElementById('question-text');
+        const btnA = document.getElementById('btn-a');
+        const btnB = document.getElementById('btn-b');
+        
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+
+        // --- 4. 주요 함수 구현 ---
+        
+        // 화면 전환 함수 (페이드 효과 포함)
+        function switchScreen(hideScreen, showScreen) {
+            hideScreen.style.opacity = 0;
+            setTimeout(() => {
+                hideScreen.classList.remove('active');
+                showScreen.classList.add('active');
+                setTimeout(() => {
+                    showScreen.style.opacity = 1;
+                }, 50);
+            }, 400); // CSS transition 시간(0.4s)과 일치
+        }
+
+        // 테스트 시작
+        document.getElementById('btn-start').addEventListener('click', () => {
+            const nameInput = document.getElementById('user-name').value.trim();
+            const nameError = document.getElementById('name-error');
+            
+            // 이름을 입력하지 않았을 경우 에러 메시지 표시
+            if (nameInput === "") {
+                nameError.style.display = "block";
+                return;
+            }
+            
+            // 정상 입력 시 진행
+            nameError.style.display = "none";
+            userName = nameInput;
+            
+            switchScreen(startScreen, testScreen);
+            updateQuestion();
+        });
+
+        // 질문 업데이트 및 UI 반영
+        function updateQuestion() {
+            const currentQ = questions[currentQuestionIndex];
+            
+            // 질문 텍스트 및 버튼 텍스트 변경
+            questionText.innerText = currentQ.q;
+            btnA.innerText = currentQ.a[0].text;
+            btnB.innerText = currentQ.a[1].text;
+
+            // 프로그레스 바 업데이트
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            progressBar.style.width = progress + '%';
+            progressText.innerText = `${currentQuestionIndex + 1} / ${questions.length}`;
+        }
+
+        // 답변 선택 시 실행되는 함수
+        function selectAnswer(choiceIndex) {
+            // 선택한 성향 점수 증가
+            const selectedType = questions[currentQuestionIndex].a[choiceIndex].type;
+            scores[selectedType]++;
+
+            currentQuestionIndex++;
+
+            // 질문 전환 애니메이션
+            questionContainer.style.opacity = 0;
+            
+            setTimeout(() => {
+                if (currentQuestionIndex < questions.length) {
+                    updateQuestion();
+                    questionContainer.style.opacity = 1;
+                } else {
+                    showResult();
+                }
+            }, 300); // 0.3초 동안 투명해진 후 변경
+        }
+
+        // 결과 계산 및 출력
+        function showResult() {
+            // 최종 MBTI 문자열 조합 (더 점수가 높은 쪽 선택)
+            let mbti = "";
+            mbti += (scores.E >= scores.I) ? "E" : "I";
+            mbti += (scores.S >= scores.N) ? "S" : "N";
+            mbti += (scores.T >= scores.F) ? "T" : "F";
+            mbti += (scores.J >= scores.P) ? "J" : "P";
+
+            const resultData = results[mbti];
+
+            // 결과 화면 데이터 입력
+            document.getElementById('result-name-title').innerText = `짜잔! ${userName}의 MBTI는...`;
+            document.getElementById('result-mbti').innerText = mbti; // MBTI 텍스트 출력
+            document.getElementById('result-emoji').innerText = resultData.emoji;
+            document.getElementById('result-title').innerText = resultData.title;
+            document.getElementById('result-role').innerText = resultData.role; // 학급 역할 출력
+            document.getElementById('result-job').innerText = resultData.job; // 추천 직업 출력
+            
+            const strengthsList = document.getElementById('result-strengths');
+            strengthsList.innerHTML = ""; // 기존 내용 초기화
+            resultData.traits.forEach(trait => {
+                const li = document.createElement('li');
+                li.innerText = trait;
+                strengthsList.appendChild(li);
+            });
+
+            // 화면 전환
+            questionContainer.style.opacity = 1; // 원상복구
+            switchScreen(testScreen, resultScreen);
+        }
+
+        // 다시하기 버튼 (초기화)
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            currentQuestionIndex = 0;
+            scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+            switchScreen(resultScreen, startScreen);
+        });
+
+        // 결과 이미지 저장 기능 (html2canvas 사용)
+        document.getElementById('btn-save').addEventListener('click', () => {
+            const captureTarget = document.getElementById('app');
+            const btnSave = document.getElementById('btn-save');
+            const btnRestart = document.getElementById('btn-restart');
+            
+            // 캡처 화면에 버튼이 보이지 않도록 임시 숨김
+            btnSave.style.display = 'none';
+            btnRestart.style.display = 'none';
+
+            // html2canvas로 화면 캡처
+            html2canvas(captureTarget, {
+                scale: 2, // 고해상도 캡처
+                backgroundColor: "#ffffff", // 카드 배경색과 일치
+            }).then(canvas => {
+                // 캡처 완료 후 버튼 다시 보이기
+                btnSave.style.display = '';
+                btnRestart.style.display = '';
+
+                // 캔버스를 png 이미지 파일로 변환하여 다운로드 트리거
+                const link = document.createElement('a');
+                link.download = `${userName}의_MBTI_결과.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        });
+
+    </script>
+</body>
+</html>
